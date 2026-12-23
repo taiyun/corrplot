@@ -286,3 +286,39 @@ test_that('long name warning', {
   colnames(M) = rownames(M) = rep(toString(rep(LETTERS, 5)), 11)
   expect_warning(corrplot(M),  regexp = 'Not been able to calculate text margin')
 })
+
+test_that('Issue #269: seriation vignette chunks run without deprecation warnings', {
+  vignette_file = file.path('..', '..', 'vignettes', 'corrplot-intro.Rmd')
+  skip_if_not(file.exists(vignette_file), 'vignette source file not available')
+  skip_if_not_installed('seriation', '1.5.0')
+  skip_if_not_installed('knitr')
+
+  r_file = tempfile(fileext = '.R')
+  on.exit(unlink(r_file), add = TRUE)
+  knitr::purl(vignette_file, output = r_file, documentation = 1L, quiet = TRUE)
+
+  lines = readLines(r_file, warn = FALSE)
+  start_idx = grep('^## ----seriation-+$', lines)
+  end_idx = grep('^## ----rectangles-+$', lines)
+  expect_length(start_idx, 1L)
+  expect_length(end_idx, 1L)
+
+  chunk_code = lines[seq(start_idx, end_idx - 1L)]
+  env = new.env(parent = globalenv())
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off(), add = TRUE)
+
+  was_attached = 'package:seriation' %in% search()
+  on.exit({
+    if (!was_attached && 'package:seriation' %in% search()) {
+      detach('package:seriation', character.only = TRUE)
+    }
+  }, add = TRUE)
+
+  expect_warning(
+    suppressPackageStartupMessages(
+      utils::capture.output(eval(parse(text = chunk_code), envir = env))
+    ),
+    regexp = NA
+  )
+})
