@@ -194,7 +194,7 @@ i = dist2order(Z, 'QAP_2SUM')
 corrplot(Z[i, i], cl.pos = 'n')
 
 # Multidimensional Scaling
-i = dist2order(Z, 'MDS_nonmetric')
+i = dist2order(Z, 'isoMDS')
 corrplot(Z[i, i], cl.pos = 'n')
 
 # Simulated annealing
