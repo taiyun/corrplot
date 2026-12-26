@@ -493,7 +493,7 @@ corrplot = function(corr,
     PosName = ind
     PosName[, 1] = colnames(mat)[ind[, 2]]
     PosName[, 2] = rownames(mat)[ind[, 1]]
-    return(list(Pos, Dat, PosName))
+    return(list(Pos, Dat, PosName, ind = ind))
   }
 
   # retrieves coordinates of NA cells
@@ -507,10 +507,9 @@ corrplot = function(corr,
     return(Pos)
   }
 
-  testTemp = getPos.Dat(corr)
-
-  Pos = getPos.Dat(corr)[[1]]
-  PosName = getPos.Dat(corr)[[3]]
+  corrData = getPos.Dat(corr)
+  Pos = corrData[[1]]
+  PosName = corrData[[3]]
 
   # decide whether NA labels are going to be rendered or whether we ignore them
   if (any(is.na(corr)) && is.character(na.label)) {
@@ -548,7 +547,7 @@ corrplot = function(corr,
   newcolnames = sapply(
     colnames(corr)[m1:m2], expand_expression)
 
-  DAT = getPos.Dat(corr)[[2]]
+  DAT = corrData[[2]]
   len.DAT = length(DAT)
 
   rm(expand_expression) # making sure the function is only used here
@@ -895,8 +894,10 @@ corrplot = function(corr,
 
 
   if (!is.null(p.mat)) {
-    pos.pNew  = getPos.Dat(p.mat)[[1]]
-    pNew      = getPos.Dat(p.mat)[[2]]
+    # Keep missing p-values aligned with the plotted correlation cells.
+    pos.pNew = Pos
+    pNew = p.mat[corrData$ind]
+    pNew[!is.finite(pNew)] = NA_real_
   }
 
 
@@ -921,7 +922,10 @@ corrplot = function(corr,
       }
 
       if (length(sig.level) == 1) {
-        place_points(sig.locs = which(pNew < sig.level), point = pch)
+        locs = which(pNew < sig.level)
+        if (length(locs)) {
+          place_points(sig.locs = locs, point = pch)
+        }
 
       } else {
         l = length(sig.level)

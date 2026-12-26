@@ -227,6 +227,33 @@ test_that('Issue #99: Mark significant correlations', {
                          pch = 'p<.05', pch.cex = 0.5, order = 'AOE'))
 })
 
+test_that('Issue #291: missing p-values stay with their correlation cells', {
+  M = cor(iris[, 1:4], method = 'spearman')
+  P = cor.mtest(iris[, 1:4], method = 'spearman', exact = FALSE)$p
+  diag(P) = NA
+  pos = corrplot(M, p.mat = P, type = 'upper', order = 'hclust',
+                 method = 'ellipse')$corrPos
+  expect_equal(nrow(pos), 10L)
+  expect_equal(pos$p.value, P[cbind(pos$yName, pos$xName)])
+})
+
+test_that('A missing p-value is not recycled from another cell', {
+  M = cor(mtcars[, 1:3])
+  P = cor.mtest(mtcars[, 1:3])$p
+  P[1, 2] = P[2, 1] = NA
+  P[1, 3] = P[3, 1] = NA
+  pos = corrplot(M, p.mat = P, diag = FALSE, insig = 'n')$corrPos
+  expect_equal(pos$p.value, P[cbind(pos$yName, pos$xName)])
+})
+
+test_that('Significance labels can be omitted for every plotted cell', {
+  M = cor(iris[, 1:4])
+  P = M
+  P[] = NA_real_
+  pos = corrplot(M, p.mat = P, insig = 'label_sig')$corrPos
+  expect_equal(pos$p.value, rep(NA_real_, length(M)))
+})
+
 test_that('col.lim', {
   M = cor(mtcars)
   expect_warning(corrplot(M*2, is.corr = FALSE, col.lim=c(-2, 2) * 2))
