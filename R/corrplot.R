@@ -815,10 +815,16 @@ corrplot = function(corr,
       uppCI.mat = uppCI.mat[ord, ord]
     }
 
-    pos.lowNew  = getPos.Dat(lowCI.mat)[[1]]
-    lowNew      = getPos.Dat(lowCI.mat)[[2]]
-    pos.uppNew  = getPos.Dat(uppCI.mat)[[1]]
-    uppNew      = getPos.Dat(uppCI.mat)[[2]]
+    # Pos stores column and reversed row. Look up both bounds at those cells.
+    cells = cbind(n + 1 - Pos[, 2], Pos[, 1])
+    lowNew = lowCI.mat[cells]
+    uppNew = uppCI.mat[cells]
+    keepCI = is.finite(lowNew) & is.finite(uppNew)
+    posCI = Pos[keepCI, , drop = FALSE]
+    colCI = col.fill[keepCI]
+    datCI = DAT[keepCI]
+    lowNew = lowNew[keepCI]
+    uppNew = uppNew[keepCI]
 
     k1 = (abs(uppNew) > abs(lowNew))
     bigabs = uppNew
@@ -830,52 +836,52 @@ corrplot = function(corr,
     color_bigabs = col[ceiling((bigabs + 1) * length(col) / 2)]
     color_smallabs = col[ceiling((smallabs + 1) * length(col) / 2)]
 
-    if (plotCI == 'circle') {
+    if (plotCI == 'circle' && any(keepCI)) {
 
-      symbols(pos.uppNew[, 1], pos.uppNew[, 2],
+      symbols(posCI[, 1], posCI[, 2],
         add = TRUE,  inches = FALSE,
         circles = 0.95 * abs(bigabs) ^ 0.5 / 2,
-        bg = ifelse(sig > 0, col.fill, color_bigabs),
-        fg = ifelse(sig > 0, col.fill, color_bigabs)
+        bg = ifelse(sig > 0, colCI, color_bigabs),
+        fg = ifelse(sig > 0, colCI, color_bigabs)
       )
 
-      symbols(pos.lowNew[, 1], pos.lowNew[, 2],
+      symbols(posCI[, 1], posCI[, 2],
         add = TRUE, inches = FALSE,
         circles = 0.95 * abs(smallabs) ^ 0.5 / 2,
         bg = ifelse(sig > 0, bg, color_smallabs),
-        fg = ifelse(sig > 0, col.fill, color_smallabs))
+        fg = ifelse(sig > 0, colCI, color_smallabs))
     }
 
-    if (plotCI == 'square') {
-      symbols(pos.uppNew[, 1], pos.uppNew[, 2],
+    if (plotCI == 'square' && any(keepCI)) {
+      symbols(posCI[, 1], posCI[, 2],
         add = TRUE,  inches = FALSE,
         squares = abs(bigabs) ^ 0.5,
-        bg = ifelse(sig > 0, col.fill, color_bigabs),
-        fg = ifelse(sig > 0, col.fill, color_bigabs))
+        bg = ifelse(sig > 0, colCI, color_bigabs),
+        fg = ifelse(sig > 0, colCI, color_bigabs))
 
-      symbols(pos.lowNew[, 1], pos.lowNew[, 2],
+      symbols(posCI[, 1], posCI[, 2],
         add = TRUE, inches = FALSE,
         squares = abs(smallabs) ^ 0.5,
         bg = ifelse(sig > 0, bg, color_smallabs),
-        fg = ifelse(sig > 0, col.fill, color_smallabs))
+        fg = ifelse(sig > 0, colCI, color_smallabs))
     }
 
-    if (plotCI == 'rect') {
+    if (plotCI == 'rect' && any(keepCI)) {
       rect.width = 0.25
-      rect(pos.uppNew[, 1] - rect.width, pos.uppNew[, 2] + smallabs / 2,
-           pos.uppNew[, 1] + rect.width, pos.uppNew[, 2] + bigabs / 2,
-           col = col.fill, border = col.fill)
-      segments(pos.lowNew[, 1] - rect.width, pos.lowNew[, 2] + DAT / 2,
-               pos.lowNew[, 1] + rect.width, pos.lowNew[, 2] + DAT / 2,
+      rect(posCI[, 1] - rect.width, posCI[, 2] + smallabs / 2,
+           posCI[, 1] + rect.width, posCI[, 2] + bigabs / 2,
+           col = colCI, border = colCI)
+      segments(posCI[, 1] - rect.width, posCI[, 2] + datCI / 2,
+               posCI[, 1] + rect.width, posCI[, 2] + datCI / 2,
                col = 'black', lwd = 1)
-      segments(pos.uppNew[, 1] - rect.width, pos.uppNew[, 2] + uppNew / 2,
-               pos.uppNew[, 1] + rect.width, pos.uppNew[, 2] + uppNew / 2,
+      segments(posCI[, 1] - rect.width, posCI[, 2] + uppNew / 2,
+               posCI[, 1] + rect.width, posCI[, 2] + uppNew / 2,
                col = 'black', lwd = 1)
-      segments(pos.lowNew[, 1] - rect.width, pos.lowNew[, 2] + lowNew / 2,
-               pos.lowNew[, 1] + rect.width, pos.lowNew[, 2] + lowNew / 2,
+      segments(posCI[, 1] - rect.width, posCI[, 2] + lowNew / 2,
+               posCI[, 1] + rect.width, posCI[, 2] + lowNew / 2,
                col = 'black', lwd = 1)
-      segments(pos.lowNew[, 1] - 0.5, pos.lowNew[, 2],
-               pos.lowNew[, 1] + 0.5, pos.lowNew[, 2], col = 'grey70', lty = 3)
+      segments(posCI[, 1] - 0.5, posCI[, 2],
+               posCI[, 1] + 0.5, posCI[, 2], col = 'grey70', lty = 3)
     }
   }
 
